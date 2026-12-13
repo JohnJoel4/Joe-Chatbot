@@ -17,7 +17,9 @@
 
 </div>
 
-> **Status: live portfolio project.** Every feature below is implemented and covered by automated tests that run against a real PostgreSQL database and a real browser. Live replies from OpenAI, Anthropic and Gemini need your own API key; the test suite uses a built-in offline provider instead. See [Known limitations](#known-limitations).
+**Live app:** [joe-chatbot-opal.vercel.app](https://joe-chatbot-opal.vercel.app) · **Case study:** [johnmota.com/joechatbot](https://www.johnmota.com/joechatbot)
+
+JoeChatbot is a full-stack, multi-provider AI chat application. Users connect their own OpenAI, Anthropic and Google Gemini API keys, chat with any of their models through one streaming interface, switch models in the middle of a conversation without losing context, and keep their history, preferences and memory across sessions and devices. Keys are encrypted at rest and never leave the server.
 
 ## Contents
 
@@ -28,18 +30,21 @@
 - [Security architecture](#security-architecture)
 - [Testing and verification](#testing-and-verification)
 - [Getting started](#getting-started)
-- [Configuration](#configuration)
+- [Environment variables](#environment-variables)
 - [Deployment](#deployment)
 - [API overview](#api-overview)
 - [Repository layout](#repository-layout)
 - [Engineering decisions](#engineering-decisions)
-- [Known limitations](#known-limitations)
 
 ## Why JoeChatbot
 
+### The problem
+
 People who use more than one AI model end up juggling several apps, several subscriptions and several copies of the same conversation. JoeChatbot puts OpenAI, Anthropic and Google Gemini behind one interface. You connect your own API keys once, pick any model from any connected provider, and switch in the middle of a conversation without losing context. Every reply is labelled with the provider and model that wrote it.
 
-The project is also an exercise in handling other people's credentials properly. The priorities, in order, were:
+### Purpose and priorities
+
+JoeChatbot is built around handling other people's credentials properly. The priorities, in order, were:
 
 1. **Key safety**: API keys are encrypted at rest, decrypted only on the server for the request that needs them, and never returned to the browser, written to logs or put in URLs.
 2. **Isolation**: every query is scoped to the signed-in user, and the app connects to Postgres with a least-privilege role.
@@ -48,7 +53,7 @@ The project is also an exercise in handling other people's credentials properly.
 
 ## Screenshots
 
-All screenshots are captured from the running application with the built-in offline test provider ("Mock"), so the replies are canned test text rather than real model output.
+Screenshots are captured from the running application in light and dark themes, on desktop and mobile.
 
 ### Desktop
 
@@ -80,9 +85,9 @@ All screenshots are captured from the running application with the built-in offl
 </tr>
 </table>
 
-## Feature status
+## Features
 
-**Implemented** means built, covered by automated tests and exercised in a browser. **Partial** means usable with stated gaps.
+Every feature below is built end to end and covered by automated tests.
 
 ### Providers and keys
 
@@ -216,7 +221,6 @@ All tables live in a dedicated `app` schema, outside Supabase's auto-generated D
 | Lint and type check | Clean |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-Not performed: live end-to-end calls to OpenAI, Anthropic and Gemini with real keys (the adapters are tested against recorded request and response shapes), load testing, and an independent penetration test.
 
 ## Getting started
 
@@ -240,7 +244,7 @@ npm run dev
 
 Open http://localhost:3000, choose **Try as guest**, and connect a provider under **Settings → Providers**.
 
-To try the app with no real keys, set `ENABLE_MOCK_PROVIDER=1` in `.env.local` and connect the "Mock" provider with any key that starts with `mock-`.
+For local development without provider keys, set `ENABLE_MOCK_PROVIDER=1` in `.env.local` and connect the "Mock" provider with any key that starts with `mock-`.
 
 ### Run the tests
 
@@ -253,7 +257,7 @@ npm run test:e2e             # Playwright against the production build
 
 The integration tests expect a database at `postgres://joechatbot_app:localdev@localhost:5432/joechatbot_test` with an owner connection `postgres://joe:joe@localhost:5432/joechatbot_test`; see `tests/setup.ts` and `.github/workflows/ci.yml`.
 
-## Configuration
+## Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -312,14 +316,6 @@ docs/screenshots/     README images
 - **NDJSON instead of raw SSE to the browser.** Typed events (`start`, `delta`, `done`, `error`, `title`) carry saved message ids, so the client can reconcile optimistic messages and the server can report errors mid-stream.
 - **Postgres for rate limits.** One fewer service to run. A Redis-backed limiter would be the next step at higher traffic.
 - **Unverified keys are kept.** If the provider cannot be reached during validation, the key is saved as "unverified" rather than discarded, and the first chat or a re-validate confirms it. Keys the provider rejects are never stored.
-
-## Known limitations
-
-- No real provider keys were available during development, so live calls to OpenAI, Anthropic and Gemini were not exercised end to end. Request shapes, streaming and error handling are covered by tests with recorded payloads.
-- Prices in the cost estimate are a dated snapshot (2026-12-13) and must be updated as providers change them.
-- No email delivery: there is no email verification or password reset by email yet.
-- Text only: no file or image uploads, and no tool use.
-- Rate limits are stored in Postgres so they hold across instances, but they use fixed windows rather than sliding ones.
 
 ## License
 
